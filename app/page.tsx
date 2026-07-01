@@ -1,15 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import EditorPlaceholder from "@/components/workspace/EditorPlaceholder";
 import QuickActions from "@/components/workspace/QuickActions";
 import { Sparkles, Sliders, Shield, User, Laptop, Check } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useWorkspace } from "@/features/workspace/workspace-hooks";
+import { toolMetadataMap } from "@/features/workspace/workspace-data";
 
 export default function Home() {
-  const [activeItem, setActiveItem] = useState("humanize");
-  const [editorKey, setEditorKey] = useState(0); // Force re-render of Editor when loading new docs
+  const {
+    currentTool,
+    activeView,
+    createWorkspace,
+    setTool,
+  } = useWorkspace();
+
   const { setTheme, resolvedTheme } = useTheme();
 
   // Settings states
@@ -17,30 +24,32 @@ export default function Home() {
   const [autoPolish, setAutoPolish] = useState(true);
   const [saveSettingsSuccess, setSaveSettingsSuccess] = useState(false);
 
-  // We can track default text for recent documents
-  const getRecentDocContent = (id: string) => {
-    switch (id) {
-      case "recent-1":
-        return "Artificial intelligence has experienced monumental growth over the past decade. It is utilized in various domains such as healthcare, logistics, and finance. However, there are questions regarding the authenticity of AI-generated content.";
-      case "recent-2":
-        return "We are thrilled to launch Shabdora, the ultimate workspace for modern writers. Our tool makes rewriting simple, grammar checks instant, and humanization elegant. Try it today and feel the difference.";
-      case "recent-3":
-        return "This article summarizes the key points of the annual productivity report. It highlights how remote teams utilize collaborative spaces to optimize workflows and reduce communication lag by up to forty percent.";
-      default:
-        return "";
-    }
-  };
-
-  const handleSelectItem = (item: string) => {
-    setActiveItem(item);
-    setEditorKey((prev) => prev + 1);
-  };
-
-  const handleCreateWorkspace = () => {
-    setActiveItem("humanize");
-    setEditorKey((prev) => prev + 1);
-    // Visual trigger to clear editor is automatic since editorKey increments and text clears
-  };
+  // Global keyboard shortcuts listeners
+  useEffect(() => {
+    const handleGlobalShortcuts = (e: KeyboardEvent) => {
+      // Check if Ctrl or Cmd is pressed
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === "n" || e.key === "N") {
+          e.preventDefault();
+          createWorkspace();
+        } else if (e.key === "1") {
+          e.preventDefault();
+          setTool("humanize");
+        } else if (e.key === "2") {
+          e.preventDefault();
+          setTool("rewrite");
+        } else if (e.key === "3") {
+          e.preventDefault();
+          setTool("grammar");
+        } else if (e.key === "4") {
+          e.preventDefault();
+          setTool("summarize");
+        }
+      }
+    };
+    window.addEventListener("keydown", handleGlobalShortcuts);
+    return () => window.removeEventListener("keydown", handleGlobalShortcuts);
+  }, [createWorkspace, setTool]);
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,28 +57,11 @@ export default function Home() {
     setTimeout(() => setSaveSettingsSuccess(false), 2000);
   };
 
-  // Convert sidebar selection to valid editor action
-  const getEditorAction = () => {
-    if (["humanize", "rewrite", "grammar", "summarize"].includes(activeItem)) {
-      return activeItem;
-    }
-    return "humanize"; // Default action for recent docs or other paths
-  };
+  const activeToolMeta = toolMetadataMap[currentTool];
 
   return (
-    <AppLayout
-      activeItem={activeItem}
-      onSelectItem={handleSelectItem}
-      title={
-        activeItem === "settings"
-          ? "Workspace Settings"
-          : activeItem.startsWith("recent-")
-          ? "Recent Document"
-          : activeItem.charAt(0).toUpperCase() + activeItem.slice(1)
-      }
-      onCreateWorkspace={handleCreateWorkspace}
-    >
-      {activeItem === "settings" ? (
+    <AppLayout>
+      {activeView === "settings" ? (
         /* Settings panel view */
         <div className="flex-1 space-y-8 select-none">
           <div className="space-y-1">
@@ -230,20 +222,16 @@ export default function Home() {
               <Sparkles className="h-4 w-4" />
             </div>
             <h2 className="text-3xl font-extrabold tracking-tight text-foreground font-heading">
-              Refine your writing with Shabdora
+              {activeToolMeta.heroTitle}
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground leading-normal max-w-xl">
-              Write naturally, improve clarity, and transform AI-generated text into authentic human writing.
+              {activeToolMeta.heroSubheading}
             </p>
           </div>
 
           {/* Large Editor Card */}
           <div className="flex-1 min-h-0">
-            <EditorPlaceholder
-              key={`${activeItem}-${editorKey}`}
-              activeAction={getEditorAction()}
-              initialText={getRecentDocContent(activeItem)}
-            />
+            <EditorPlaceholder />
           </div>
 
           {/* Quick Actions Grid Section */}
@@ -253,7 +241,7 @@ export default function Home() {
                 Quick Actions
               </h3>
             </div>
-            <QuickActions onActionClick={handleSelectItem} />
+            <QuickActions />
           </div>
         </div>
       )}

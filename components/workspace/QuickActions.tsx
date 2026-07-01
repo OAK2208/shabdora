@@ -1,13 +1,18 @@
+"use client";
+
 import React from "react";
 import QuickActionCard from "./QuickActionCard";
 import { Sparkles, RefreshCw, CheckSquare, FileText } from "lucide-react";
+import { useWorkspace } from "@/features/workspace/workspace-hooks";
+import { ToolType } from "@/features/workspace/workspace-types";
 
 interface QuickActionsProps {
-  onActionClick: (action: string) => void;
   className?: string;
 }
 
-export default function QuickActions({ onActionClick, className = "" }: QuickActionsProps) {
+export default function QuickActions({ className = "" }: QuickActionsProps) {
+  const { currentTool, setTool } = useWorkspace();
+
   const actions = [
     {
       id: "humanize",
@@ -43,7 +48,8 @@ export default function QuickActions({ onActionClick, className = "" }: QuickAct
           title={act.title}
           description={act.description}
           icon={act.icon}
-          onClick={() => onActionClick(act.id)}
+          active={currentTool === act.id}
+          onClick={() => setTool(act.id as ToolType)}
         />
       ))}
     </div>

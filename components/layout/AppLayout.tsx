@@ -5,27 +5,31 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Search, Sparkles, RefreshCw, CheckSquare, FileText, Settings, History } from "lucide-react";
-
+import { useWorkspace } from "@/features/workspace/workspace-hooks";
+import { ToolType } from "@/features/workspace/workspace-types";
 
 interface AppLayoutProps {
   children: React.ReactNode;
-  activeItem: string;
-  onSelectItem: (item: string) => void;
-  title: string;
-  onCreateWorkspace?: () => void;
 }
 
-export default function AppLayout({
-  children,
-  activeItem,
-  onSelectItem,
-  title,
-  onCreateWorkspace,
-}: AppLayoutProps) {
+export default function AppLayout({ children }: AppLayoutProps) {
+  const {
+    currentTool,
+    currentWorkspaceId,
+    activeView,
+    setTool,
+    selectDocument,
+    setActiveView,
+  } = useWorkspace();
+
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const activeItem = activeView === "settings"
+    ? "settings"
+    : (currentWorkspaceId !== null ? currentWorkspaceId : currentTool);
 
   // Control collapsing state depending on initial window width
   useEffect(() => {
@@ -68,7 +72,13 @@ export default function AppLayout({
   };
 
   const handleSearchItemClick = (target: string) => {
-    onSelectItem(target);
+    if (target === "settings") {
+      setActiveView("settings");
+    } else if (["humanize", "rewrite", "grammar", "summarize"].includes(target)) {
+      setTool(target as ToolType);
+    } else {
+      selectDocument(target);
+    }
     setIsSearchOpen(false);
     setSearchQuery("");
   };
@@ -95,13 +105,7 @@ export default function AppLayout({
     <div className="flex h-screen w-screen overflow-hidden bg-background font-sans text-foreground">
       {/* 1. Desktop / Tablet Sidebar (Fixed or Collapsible) */}
       <Sidebar
-        activeItem={activeItem}
-        onSelectItem={(item) => {
-          onSelectItem(item);
-          setIsMobileOpen(false);
-        }}
         isCollapsed={isCollapsed}
-        onCreateWorkspace={onCreateWorkspace}
         className="hidden md:flex shrink-0"
       />
 
@@ -127,13 +131,7 @@ export default function AppLayout({
               className="fixed inset-y-0 left-0 z-50 w-64 md:hidden flex"
             >
               <Sidebar
-                activeItem={activeItem}
-                onSelectItem={(item) => {
-                  onSelectItem(item);
-                  setIsMobileOpen(false);
-                }}
                 isCollapsed={false}
-                onCreateWorkspace={onCreateWorkspace}
                 className="w-full"
               />
             </motion.div>
@@ -144,7 +142,6 @@ export default function AppLayout({
       {/* 3. Main Workspace Area */}
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Header
-          title={title}
           isSidebarCollapsed={isCollapsed}
           onToggleSidebar={handleToggleSidebar}
           onOpenSearch={() => setIsSearchOpen(true)}
@@ -192,7 +189,7 @@ export default function AppLayout({
             >
               {/* Input block */}
               <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-                <Search className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
+                <Search className="h-4.5 w-4.5 text-muted-foreground shrink-0" strokeWidth={2} />
                 <input
                   type="text"
                   placeholder="Type a command or search workspace..."

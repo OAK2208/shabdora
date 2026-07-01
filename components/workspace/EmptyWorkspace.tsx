@@ -3,12 +3,20 @@
 import React from "react";
 import QuickActions from "./QuickActions";
 import { PenTool, Sparkles } from "lucide-react";
+import { useWorkspace } from "@/features/workspace/workspace-hooks";
+import { ToolType } from "@/features/workspace/workspace-types";
 
-interface EmptyWorkspaceProps {
-  onStartWorkspace: (action: string) => void;
-}
+export default function EmptyWorkspace() {
+  const { setTool, createWorkspace } = useWorkspace();
 
-export default function EmptyWorkspace({ onStartWorkspace }: EmptyWorkspaceProps) {
+  const handleStartWorkspace = (action: string) => {
+    if (action === "blank") {
+      createWorkspace();
+    } else {
+      setTool(action as ToolType);
+    }
+  };
+
   return (
     <div className="flex flex-col items-center justify-start flex-1 pt-6 pb-4 sm:pt-10 text-center max-w-4xl mx-auto space-y-10">
       {/* Large Hero Section */}
@@ -27,7 +35,7 @@ export default function EmptyWorkspace({ onStartWorkspace }: EmptyWorkspaceProps
       {/* Primary Action Card: Blank Document */}
       <div className="w-full max-w-xl">
         <button
-          onClick={() => onStartWorkspace("humanize")}
+          onClick={() => handleStartWorkspace("blank")}
           className="group flex w-full items-center justify-between rounded-xl border border-border bg-card p-4.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.01)] hover:border-primary/50 hover:shadow-[0_4px_12px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
         >
           <div className="flex items-center gap-4">
@@ -59,7 +67,7 @@ export default function EmptyWorkspace({ onStartWorkspace }: EmptyWorkspaceProps
         </div>
 
         {/* Quick Actions Grid */}
-        <QuickActions onActionClick={onStartWorkspace} />
+        <QuickActions />
       </div>
     </div>
   );

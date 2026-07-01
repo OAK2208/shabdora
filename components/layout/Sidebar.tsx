@@ -5,6 +5,7 @@ import Logo from "@/components/shared/Logo";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 import SidebarItem from "@/components/navigation/SidebarItem";
 import SidebarSection from "@/components/navigation/SidebarSection";
+import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { cn } from "@/lib/utils";
 import {
   Plus,
@@ -17,26 +18,28 @@ import {
 } from "lucide-react";
 
 interface SidebarProps {
-  activeItem: string;
-  onSelectItem: (item: string) => void;
   isCollapsed?: boolean;
-  onCreateWorkspace?: () => void;
   className?: string;
 }
 
 export default function Sidebar({
-  activeItem,
-  onSelectItem,
   isCollapsed = false,
-  onCreateWorkspace,
   className,
 }: SidebarProps) {
-  // Fake recent documents list
-  const recentItems = [
-    { id: "recent-1", label: "Introduction Draft", shortcut: "G1" },
-    { id: "recent-2", label: "Marketing Copy v2", shortcut: "G2" },
-    { id: "recent-3", label: "Blog Post Summary", shortcut: "G3" },
-  ];
+  const {
+    currentTool,
+    currentWorkspaceId,
+    recentDocuments,
+    activeView,
+    setTool,
+    selectDocument,
+    createWorkspace,
+    setActiveView,
+  } = useWorkspace();
+
+  const activeItem = activeView === "settings"
+    ? "settings"
+    : (currentWorkspaceId !== null ? currentWorkspaceId : currentTool);
 
   return (
     <aside
@@ -60,7 +63,7 @@ export default function Sidebar({
       {/* Action area: New Workspace */}
       <div className="p-3">
         <button
-          onClick={onCreateWorkspace}
+          onClick={createWorkspace}
           className={cn(
             "flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2 text-sm font-semibold transition-all duration-150 hover:bg-primary/95 hover:shadow-[0_2px_8px_rgba(47,143,131,0.2)] focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
             isCollapsed ? "h-10 w-10 p-0" : "px-4"
@@ -82,28 +85,28 @@ export default function Sidebar({
               label="Humanize"
               icon={Sparkles}
               active={activeItem === "humanize"}
-              onClick={() => onSelectItem("humanize")}
+              onClick={() => setTool("humanize")}
               className="justify-center"
             />
             <SidebarItem
               label="Rewrite"
               icon={RefreshCw}
               active={activeItem === "rewrite"}
-              onClick={() => onSelectItem("rewrite")}
+              onClick={() => setTool("rewrite")}
               className="justify-center"
             />
             <SidebarItem
               label="Grammar"
               icon={CheckSquare}
               active={activeItem === "grammar"}
-              onClick={() => onSelectItem("grammar")}
+              onClick={() => setTool("grammar")}
               className="justify-center"
             />
             <SidebarItem
               label="Summarize"
               icon={FileText}
               active={activeItem === "summarize"}
-              onClick={() => onSelectItem("summarize")}
+              onClick={() => setTool("summarize")}
               className="justify-center"
             />
           </div>
@@ -113,28 +116,28 @@ export default function Sidebar({
               label="Humanize"
               icon={Sparkles}
               active={activeItem === "humanize"}
-              onClick={() => onSelectItem("humanize")}
+              onClick={() => setTool("humanize")}
               shortcut="⌘1"
             />
             <SidebarItem
               label="Rewrite"
               icon={RefreshCw}
               active={activeItem === "rewrite"}
-              onClick={() => onSelectItem("rewrite")}
+              onClick={() => setTool("rewrite")}
               shortcut="⌘2"
             />
             <SidebarItem
               label="Grammar"
               icon={CheckSquare}
               active={activeItem === "grammar"}
-              onClick={() => onSelectItem("grammar")}
+              onClick={() => setTool("grammar")}
               shortcut="⌘3"
             />
             <SidebarItem
               label="Summarize"
               icon={FileText}
               active={activeItem === "summarize"}
-              onClick={() => onSelectItem("summarize")}
+              onClick={() => setTool("summarize")}
               shortcut="⌘4"
             />
           </SidebarSection>
@@ -146,25 +149,25 @@ export default function Sidebar({
         {/* Recent Items Section */}
         {!isCollapsed ? (
           <SidebarSection title="Recent">
-            {recentItems.map((item) => (
+            {recentDocuments.map((item) => (
               <SidebarItem
                 key={item.id}
-                label={item.label}
+                label={item.title}
                 icon={History}
                 active={activeItem === item.id}
-                onClick={() => onSelectItem(item.id)}
+                onClick={() => selectDocument(item.id)}
               />
             ))}
           </SidebarSection>
         ) : (
           <div className="flex flex-col items-center gap-1">
-            {recentItems.map((item) => (
+            {recentDocuments.map((item) => (
               <SidebarItem
                 key={item.id}
-                label={item.label}
+                label={item.title}
                 icon={History}
                 active={activeItem === item.id}
-                onClick={() => onSelectItem(item.id)}
+                onClick={() => selectDocument(item.id)}
                 className="justify-center"
               />
             ))}
@@ -177,7 +180,7 @@ export default function Sidebar({
         <div className="flex items-center justify-between gap-2">
           {!isCollapsed && (
             <button
-              onClick={() => onSelectItem("settings")}
+              onClick={() => setActiveView("settings")}
               className={cn(
                 "flex items-center gap-2 rounded-xl px-2.5 py-1.75 text-[13px] font-semibold text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer",
                 activeItem === "settings" && "text-foreground font-bold bg-sidebar-accent/50"
@@ -191,7 +194,7 @@ export default function Sidebar({
 
           {isCollapsed && (
             <button
-              onClick={() => onSelectItem("settings")}
+              onClick={() => setActiveView("settings")}
               className={cn(
                 "flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer mx-auto",
                 activeItem === "settings" && "bg-sidebar-accent text-foreground"

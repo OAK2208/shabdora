@@ -1,0 +1,30 @@
+export type ToolType = "humanize" | "rewrite" | "grammar" | "summarize";
+
+export interface Document {
+  id: string;
+  title: string;
+  content: string;
+  defaultTool: ToolType;
+  lastModified: string;
+}
+
+export interface WorkspaceContextType {
+  currentTool: ToolType;
+  currentWorkspaceId: string | null;
+  activeTitle: string;
+  editorContent: string;
+  refinedContent: string;
+  isProcessing: boolean;
+  showDiff: boolean;
+  recentDocuments: Document[];
+  activeView: "workspace" | "settings";
+  setTool: (tool: ToolType) => void;
+  setEditorContent: (content: string) => void;
+  selectDocument: (id: string) => void;
+  createWorkspace: () => void;
+  processContent: () => void;
+  acceptRefinedContent: () => void;
+  discardRefinedContent: () => void;
+  clearEditor: () => void;
+  setActiveView: (view: "workspace" | "settings") => void;
+}

@@ -2,10 +2,10 @@
 
 import React from "react";
 import { Menu, Search, Bell, PanelLeftOpen, PanelLeftClose } from "lucide-react";
+import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { cn } from "@/lib/utils";
 
 interface HeaderProps {
-  title: string;
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   onOpenSearch?: () => void;
@@ -13,12 +13,15 @@ interface HeaderProps {
 }
 
 export default function Header({
-  title,
   isSidebarCollapsed,
   onToggleSidebar,
   onOpenSearch,
   className,
 }: HeaderProps) {
+  const { activeTitle, activeView } = useWorkspace();
+
+  const title = activeView === "settings" ? "Settings" : activeTitle;
+
   return (
     <header
       className={cn(
@@ -61,7 +64,7 @@ export default function Header({
         {/* Mock Search Trigger */}
         <button
           onClick={onOpenSearch}
-          className="flex h-9 items-center gap-2 rounded-xl border border-border bg-background px-3 text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/45 w-32 sm:w-48 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.01)]"
+          className="flex h-9 items-center gap-2 rounded-xl border border-border bg-background px-3 text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/45 w-32 sm:w-48 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.015)]"
           aria-label="Search items"
         >
           <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
@@ -88,4 +91,3 @@ export default function Header({
     </header>
   );
 }
-
