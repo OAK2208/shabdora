@@ -28,3 +28,21 @@ export interface WorkspaceContextType {
   clearEditor: () => void;
   setActiveView: (view: "workspace" | "settings") => void;
 }
+
+export interface DbProfile {
+  id: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DbWorkspace {
+  id: string;
+  user_id: string;
+  name: string;
+  content: string;
+  default_tool: ToolType;
+  created_at: string;
+  updated_at: string;
+}
