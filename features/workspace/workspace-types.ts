@@ -8,6 +8,12 @@ export interface Document {
   lastModified: string;
 }
 
+export interface Toast {
+  id: string;
+  message: string;
+  type: "success" | "error" | "info";
+}
+
 export interface WorkspaceContextType {
   currentTool: ToolType;
   currentWorkspaceId: string | null;
@@ -18,15 +24,21 @@ export interface WorkspaceContextType {
   showDiff: boolean;
   recentDocuments: Document[];
   activeView: "workspace" | "settings";
+  loading: boolean;
+  toasts: Toast[];
   setTool: (tool: ToolType) => void;
   setEditorContent: (content: string) => void;
   selectDocument: (id: string) => void;
-  createWorkspace: () => void;
+  createWorkspace: (defaultTool?: ToolType) => Promise<void> | void;
+  renameWorkspace: (id: string, newTitle: string) => Promise<void>;
+  deleteWorkspace: (id: string) => Promise<void>;
   processContent: () => void;
   acceptRefinedContent: () => void;
   discardRefinedContent: () => void;
   clearEditor: () => void;
   setActiveView: (view: "workspace" | "settings") => void;
+  removeToast: (id: string) => void;
+  showToast: (message: string, type: "success" | "error" | "info") => void;
 }
 
 export interface DbProfile {

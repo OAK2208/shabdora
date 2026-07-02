@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Logo from "@/components/shared/Logo";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 import SidebarItem from "@/components/navigation/SidebarItem";
@@ -18,7 +18,9 @@ import {
   FileText,
   Settings,
   History,
-  LogOut
+  LogOut,
+  Pencil,
+  Trash2
 } from "lucide-react";
 
 interface SidebarProps {
@@ -35,11 +37,31 @@ export default function Sidebar({
     currentWorkspaceId,
     recentDocuments,
     activeView,
+    loading,
     setTool,
     selectDocument,
     createWorkspace,
+    renameWorkspace,
+    deleteWorkspace,
     setActiveView,
   } = useWorkspace();
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState<string>("");
+
+  const handleSaveRename = (id: string) => {
+    if (editTitle.trim() && editTitle.trim() !== recentDocuments.find(d => d.id === id)?.title) {
+      renameWorkspace(id, editTitle.trim());
+    }
+    setEditingId(null);
+  };
+
+  const handleDeleteClick = (id: string) => {
+    const doc = recentDocuments.find(d => d.id === id);
+    if (doc && confirm(`Are you sure you want to delete the workspace "${doc.title}"?`)) {
+      deleteWorkspace(id);
+    }
+  };
 
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -81,7 +103,7 @@ export default function Sidebar({
       {/* Action area: New Workspace */}
       <div className="p-3">
         <button
-          onClick={createWorkspace}
+          onClick={() => createWorkspace()}
           className={cn(
             "flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2 text-sm font-semibold transition-all duration-150 hover:bg-primary/95 hover:shadow-[0_2px_8px_rgba(47,143,131,0.2)] focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
             isCollapsed ? "h-10 w-10 p-0" : "px-4"
@@ -167,28 +189,92 @@ export default function Sidebar({
         {/* Recent Items Section */}
         {!isCollapsed ? (
           <SidebarSection title="Recent">
-            {recentDocuments.map((item) => (
-              <SidebarItem
-                key={item.id}
-                label={item.title}
-                icon={History}
-                active={activeItem === item.id}
-                onClick={() => selectDocument(item.id)}
-              />
-            ))}
+            {loading ? (
+              <div className="px-3 space-y-2 py-1.5 animate-pulse">
+                <div className="h-7 bg-sidebar-accent/50 rounded-xl w-[90%]" />
+                <div className="h-7 bg-sidebar-accent/50 rounded-xl w-[80%]" />
+                <div className="h-7 bg-sidebar-accent/50 rounded-xl w-[85%]" />
+              </div>
+            ) : recentDocuments.length === 0 ? (
+              <div className="px-4 py-2 text-xs text-muted-foreground/60 select-none italic">
+                No workspaces yet.
+              </div>
+            ) : (
+              recentDocuments.map((item) => (
+                <div key={item.id} className="group relative w-full">
+                  {editingId === item.id ? (
+                    <div className="px-2.5 py-1 z-10 w-full">
+                      <input
+                        type="text"
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        onBlur={() => handleSaveRename(item.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleSaveRename(item.id);
+                          if (e.key === "Escape") setEditingId(null);
+                        }}
+                        className="w-full bg-background border border-primary/50 text-xs rounded px-2 py-1 text-foreground focus:outline-none focus:ring-1 focus:ring-primary/45"
+                        autoFocus
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <SidebarItem
+                        label={item.title}
+                        icon={History}
+                        active={activeItem === item.id}
+                        onClick={() => selectDocument(item.id)}
+                        className="pr-12"
+                      />
+                      <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1.5 z-20">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingId(item.id);
+                            setEditTitle(item.title);
+                          }}
+                          className="p-1 hover:bg-sidebar-accent/80 rounded text-muted-foreground hover:text-foreground cursor-pointer transition-colors duration-150"
+                          title="Rename Workspace"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteClick(item.id);
+                          }}
+                          className="p-1 hover:bg-destructive/10 rounded text-muted-foreground hover:text-destructive cursor-pointer transition-colors duration-150"
+                          title="Delete Workspace"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))
+            )}
           </SidebarSection>
         ) : (
           <div className="flex flex-col items-center gap-1">
-            {recentDocuments.map((item) => (
-              <SidebarItem
-                key={item.id}
-                label={item.title}
-                icon={History}
-                active={activeItem === item.id}
-                onClick={() => selectDocument(item.id)}
-                className="justify-center"
-              />
-            ))}
+            {loading ? (
+              <div className="space-y-2 py-1.5 animate-pulse w-full flex flex-col items-center">
+                <div className="h-7 bg-sidebar-accent/50 rounded-xl w-8" />
+                <div className="h-7 bg-sidebar-accent/50 rounded-xl w-8" />
+                <div className="h-7 bg-sidebar-accent/50 rounded-xl w-8" />
+              </div>
+            ) : (
+              recentDocuments.map((item) => (
+                <SidebarItem
+                  key={item.id}
+                  label={item.title}
+                  icon={History}
+                  active={activeItem === item.id}
+                  onClick={() => selectDocument(item.id)}
+                  className="justify-center"
+                />
+              ))
+            )}
           </div>
         )}
       </div>

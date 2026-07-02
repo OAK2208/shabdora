@@ -7,13 +7,13 @@ import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { ToolType } from "@/features/workspace/workspace-types";
 
 export default function EmptyWorkspace() {
-  const { setTool, createWorkspace } = useWorkspace();
+  const { createWorkspace } = useWorkspace();
 
-  const handleStartWorkspace = (action: string) => {
+  const handleStartWorkspace = async (action: string) => {
     if (action === "blank") {
-      createWorkspace();
+      await createWorkspace();
     } else {
-      setTool(action as ToolType);
+      await createWorkspace(action as ToolType);
     }
   };
 

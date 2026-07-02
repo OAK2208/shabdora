@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, Search, Sparkles, RefreshCw, CheckSquare, FileText, Settings, History } from "lucide-react";
 import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { ToolType } from "@/features/workspace/workspace-types";
+import { cn } from "@/lib/utils";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -17,6 +18,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
     currentTool,
     currentWorkspaceId,
     activeView,
+    toasts,
+    removeToast,
     setTool,
     selectDocument,
     setActiveView,
@@ -246,6 +249,37 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
         )}
       </AnimatePresence>
+      {/* Toast Notification Portal/Container */}
+      <div className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none select-none max-w-sm w-full">
+        <AnimatePresence>
+          {toasts.map((toast) => (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, y: 12, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.2 }}
+              className={cn(
+                "flex items-center justify-between gap-3 pointer-events-auto rounded-xl border bg-card p-3 shadow-lg select-text",
+                toast.type === "error"
+                  ? "border-destructive/20 text-destructive bg-destructive/5"
+                  : toast.type === "success"
+                  ? "border-primary/20 text-primary bg-primary/5"
+                  : "border-border text-foreground bg-card"
+              )}
+            >
+              <span className="text-xs font-semibold leading-normal">{toast.message}</span>
+              <button
+                onClick={() => removeToast(toast.id)}
+                className="rounded p-0.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground cursor-pointer transition-colors duration-150 shrink-0"
+                aria-label="Dismiss notification"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

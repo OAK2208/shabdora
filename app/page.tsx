@@ -11,12 +11,15 @@ import { toolMetadataMap } from "@/features/workspace/workspace-data";
 import { useAuth } from "@/features/auth/auth-hooks";
 import { getAvatarInitials } from "@/features/auth/auth-utils";
 import { RequireAuth } from "@/features/auth/auth-guards";
+import EmptyWorkspace from "@/components/workspace/EmptyWorkspace";
 
 export default function Home() {
   const { user } = useAuth();
   const {
     currentTool,
     activeView,
+    recentDocuments,
+    loading,
     createWorkspace,
     setTool,
   } = useWorkspace();
@@ -222,6 +225,10 @@ export default function Home() {
             </div>
           </div>
         </div>
+      ) : loading ? (
+        <div className="flex-1" />
+      ) : recentDocuments.length === 0 ? (
+        <EmptyWorkspace />
       ) : (
         /* Workspace Editor view */
         <div className="flex flex-col flex-1 gap-8 min-h-0">

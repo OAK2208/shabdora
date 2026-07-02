@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Menu, Search, Bell, PanelLeftOpen, PanelLeftClose } from "lucide-react";
+import React, { useState } from "react";
+import { Menu, Search, Bell, PanelLeftOpen, PanelLeftClose, Pencil } from "lucide-react";
 import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/auth-hooks";
@@ -21,11 +21,28 @@ export default function Header({
   className,
 }: HeaderProps) {
   const { user } = useAuth();
-  const { activeTitle, activeView } = useWorkspace();
+  const { activeTitle, activeView, currentWorkspaceId, renameWorkspace } = useWorkspace();
+
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [headerTitle, setHeaderTitle] = useState("");
 
   const userInitials = user ? getAvatarInitials(user.fullName) : "U";
 
   const title = activeView === "settings" ? "Settings" : activeTitle;
+
+  const handleStartEdit = () => {
+    if (currentWorkspaceId && activeView !== "settings") {
+      setHeaderTitle(title);
+      setIsEditingTitle(true);
+    }
+  };
+
+  const handleSaveTitle = () => {
+    if (currentWorkspaceId && headerTitle.trim() && headerTitle.trim() !== activeTitle) {
+      renameWorkspace(currentWorkspaceId, headerTitle.trim());
+    }
+    setIsEditingTitle(false);
+  };
 
   return (
     <header
@@ -59,9 +76,42 @@ export default function Header({
           )}
         </button>
 
-        <h1 className="text-[15px] font-bold tracking-tight text-foreground/90 truncate max-w-[200px] sm:max-w-xs md:max-w-md">
-          {title}
-        </h1>
+        {isEditingTitle && currentWorkspaceId && activeView !== "settings" ? (
+          <input
+            type="text"
+            value={headerTitle}
+            onChange={(e) => setHeaderTitle(e.target.value)}
+            onBlur={handleSaveTitle}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSaveTitle();
+              if (e.key === "Escape") {
+                setHeaderTitle(title);
+                setIsEditingTitle(false);
+              }
+            }}
+            className="text-[15px] font-bold tracking-tight text-foreground bg-background border border-primary/50 rounded px-2 py-0.5 outline-none focus:ring-1 focus:ring-primary/45 max-w-[200px] sm:max-w-xs md:max-w-md"
+            autoFocus
+          />
+        ) : (
+          <div className="flex items-center gap-1.5 group">
+            <h1 
+              onDoubleClick={handleStartEdit}
+              className="text-[15px] font-bold tracking-tight text-foreground/90 truncate max-w-[200px] sm:max-w-xs md:max-w-md select-text"
+            >
+              {title}
+            </h1>
+            {currentWorkspaceId && activeView !== "settings" && (
+              <button
+                onClick={handleStartEdit}
+                className="opacity-0 group-hover:opacity-100 p-1 hover:bg-sidebar-accent/80 rounded text-muted-foreground hover:text-foreground transition-all duration-150 cursor-pointer"
+                title="Rename Workspace"
+                aria-label="Rename workspace"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Right items: Search, Notifications, Avatar */}
