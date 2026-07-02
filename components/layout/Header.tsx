@@ -4,6 +4,8 @@ import React from "react";
 import { Menu, Search, Bell, PanelLeftOpen, PanelLeftClose } from "lucide-react";
 import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/features/auth/auth-hooks";
+import { getAvatarInitials } from "@/features/auth/auth-utils";
 
 interface HeaderProps {
   isSidebarCollapsed: boolean;
@@ -18,7 +20,10 @@ export default function Header({
   onOpenSearch,
   className,
 }: HeaderProps) {
+  const { user } = useAuth();
   const { activeTitle, activeView } = useWorkspace();
+
+  const userInitials = user ? getAvatarInitials(user.fullName) : "U";
 
   const title = activeView === "settings" ? "Settings" : activeTitle;
 
@@ -84,8 +89,8 @@ export default function Header({
         </button>
 
         {/* User profile avatar thumbnail */}
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs select-none">
-          JD
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs select-none border border-primary/5">
+          {userInitials}
         </div>
       </div>
     </header>

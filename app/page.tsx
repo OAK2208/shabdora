@@ -8,8 +8,12 @@ import { Sparkles, Sliders, Shield, User, Laptop, Check } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { toolMetadataMap } from "@/features/workspace/workspace-data";
+import { useAuth } from "@/features/auth/auth-hooks";
+import { getAvatarInitials } from "@/features/auth/auth-utils";
+import { RequireAuth } from "@/features/auth/auth-guards";
 
 export default function Home() {
+  const { user } = useAuth();
   const {
     currentTool,
     activeView,
@@ -23,6 +27,10 @@ export default function Home() {
   const [defaultTone, setDefaultTone] = useState("professional");
   const [autoPolish, setAutoPolish] = useState(true);
   const [saveSettingsSuccess, setSaveSettingsSuccess] = useState(false);
+
+  const userInitials = user ? getAvatarInitials(user.fullName) : "U";
+  const userEmail = user?.email || "user@shabdora.com";
+  const userFullName = user?.fullName || "User";
 
   // Global keyboard shortcuts listeners
   useEffect(() => {
@@ -60,7 +68,8 @@ export default function Home() {
   const activeToolMeta = toolMetadataMap[currentTool];
 
   return (
-    <AppLayout>
+    <RequireAuth>
+      <AppLayout>
       {activeView === "settings" ? (
         /* Settings panel view */
         <div className="flex-1 space-y-8 select-none">
@@ -160,12 +169,12 @@ export default function Home() {
                   <span>Account Summary</span>
                 </h3>
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">
-                    JD
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm border border-primary/5 select-none">
+                    {userInitials}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-foreground">John Doe</p>
-                    <p className="text-[11px] text-muted-foreground">john@shabdora.com</p>
+                    <p className="text-xs font-bold text-foreground truncate">{userFullName}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{userEmail}</p>
                   </div>
                 </div>
                 <div className="border-t border-border pt-3 space-y-2 text-[11px] text-muted-foreground">
@@ -245,6 +254,7 @@ export default function Home() {
           </div>
         </div>
       )}
-    </AppLayout>
+      </AppLayout>
+    </RequireAuth>
   );
 }

@@ -7,6 +7,9 @@ import SidebarItem from "@/components/navigation/SidebarItem";
 import SidebarSection from "@/components/navigation/SidebarSection";
 import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/features/auth/auth-hooks";
+import { getAvatarInitials } from "@/features/auth/auth-utils";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Sparkles,
@@ -14,7 +17,8 @@ import {
   CheckSquare,
   FileText,
   Settings,
-  History
+  History,
+  LogOut
 } from "lucide-react";
 
 interface SidebarProps {
@@ -36,6 +40,20 @@ export default function Sidebar({
     createWorkspace,
     setActiveView,
   } = useWorkspace();
+
+  const { user, logout } = useAuth();
+  const router = useRouter();
+
+  const userInitials = user ? getAvatarInitials(user.fullName) : "U";
+  const userEmail = user?.email || "user@shabdora.com";
+  const userFullName = user?.fullName || "User";
+
+  const handleLogout = async () => {
+    if (confirm("Are you sure you want to log out?")) {
+      await logout();
+      router.push("/login");
+    }
+  };
 
   const activeItem = activeView === "settings"
     ? "settings"
@@ -211,23 +229,38 @@ export default function Sidebar({
 
         {/* User profile capsule */}
         <div
+          onClick={isCollapsed ? handleLogout : undefined}
+          title={isCollapsed ? "Log Out" : undefined}
           className={cn(
             "flex items-center gap-3 rounded-xl border border-border bg-card p-2.5 text-card-foreground shadow-[0_1px_3px_rgba(0,0,0,0.015)] transition-all duration-150 hover:shadow-sm select-none",
-            isCollapsed ? "justify-center p-2" : ""
+            isCollapsed ? "justify-center p-2 cursor-pointer hover:bg-destructive/5 hover:border-destructive/30 text-destructive" : ""
           )}
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs border border-primary/5">
-            JD
+          <div className={cn(
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold text-xs border border-primary/5",
+            isCollapsed ? "bg-destructive/10 text-destructive animate-pulse" : "bg-primary/10 text-primary"
+          )}>
+            {userInitials}
           </div>
           {!isCollapsed && (
-            <div className="min-w-0 flex-1 leading-none py-0.5">
-              <p className="text-[12px] font-bold text-foreground truncate mb-0.5">
-                John Doe
-              </p>
-              <p className="text-[10px] text-muted-foreground truncate">
-                john@shabdora.com
-              </p>
-            </div>
+            <>
+              <div className="min-w-0 flex-1 leading-none py-0.5">
+                <p className="text-[12px] font-bold text-foreground truncate mb-0.5">
+                  {userFullName}
+                </p>
+                <p className="text-[10px] text-muted-foreground truncate">
+                  {userEmail}
+                </p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="p-1 rounded-lg text-muted-foreground hover:text-destructive hover:bg-secondary transition-colors cursor-pointer focus:outline-none"
+                title="Log Out"
+                aria-label="Log Out"
+              >
+                <LogOut className="h-4.5 w-4.5" />
+              </button>
+            </>
           )}
         </div>
       </div>
