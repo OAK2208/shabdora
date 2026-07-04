@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useState, useEffect, ReactNode, useCallback, useRef } from "react";
-import { ToolType, Document, WorkspaceContextType, Toast } from "./workspace-types";
+import { ToolType, Document, WorkspaceContextType, Toast, SaveStatus } from "./workspace-types";
 import { workspaceService } from "./workspace-service";
 import { mapDbWorkspaceToDocument } from "./workspace-utils";
 import { useAuth } from "@/features/auth/auth-hooks";
@@ -19,10 +19,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [refinedContent, setRefinedContent] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [showDiff, setShowDiff] = useState<boolean>(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
   const [activeView, setActiveView] = useState<"workspace" | "settings">("workspace");
   const [loading, setLoading] = useState<boolean>(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const lastSavedContentRef = useRef<string>("");
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Toast helpers
   const removeToast = useCallback((id: string) => {
@@ -67,6 +71,44 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     loadWorkspaces();
   }, [user, showToast]);
 
+  // Automatically restore the last opened workspace on initial load
+  useEffect(() => {
+    if (!loading && recentDocuments.length > 0 && currentWorkspaceId === null) {
+      const lastWorkspaceId = localStorage.getItem("shabdora_last_workspace_id");
+      const docToSelect = recentDocuments.find((d) => d.id === lastWorkspaceId) || recentDocuments[0];
+      if (docToSelect) {
+        setTimeout(() => {
+          setCurrentWorkspaceId(docToSelect.id);
+          setEditorContent(docToSelect.content);
+          lastSavedContentRef.current = docToSelect.content;
+
+          const lastTool = localStorage.getItem(`shabdora_last_tool_${docToSelect.id}`) as ToolType | null;
+          setCurrentTool(lastTool || docToSelect.defaultTool);
+
+          setRefinedContent("");
+          setShowDiff(false);
+          setSaveStatus("idle");
+        }, 0);
+      }
+    }
+  }, [loading, recentDocuments, currentWorkspaceId]);
+
+  // BeforeUnload hook to warn user when they have unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saveStatus === "unsaved" || saveStatus === "failed") {
+        e.preventDefault();
+        e.returnValue = "You have unsaved changes. Are you sure you want to leave?";
+        return e.returnValue;
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [saveStatus]);
+
   // Derived title for header
   const getActiveTitle = () => {
     if (currentWorkspaceId === null) return "Untitled Workspace";
@@ -74,7 +116,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return doc ? doc.title : "Untitled Workspace";
   };
 
-  const handleSetTool = (tool: ToolType) => {
+  const handleSetTool = useCallback((tool: ToolType) => {
     if (isProcessing) return; // Prevent switching tools while processing
     setCurrentTool(tool);
     setRefinedContent("");
@@ -83,25 +125,48 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     // If a workspace is open, we can update its default tool setting
     if (currentWorkspaceId) {
+      localStorage.setItem(`shabdora_last_tool_${currentWorkspaceId}`, tool);
       workspaceService.updateWorkspace(currentWorkspaceId, {
         default_tool: tool,
       }).catch((err) => {
         console.error("Failed to persist default tool selection:", err);
       });
     }
-  };
+  }, [currentWorkspaceId, isProcessing]);
 
-  const handleSelectDocument = (id: string) => {
+  const handleSelectDocument = useCallback((id: string) => {
+    if (isProcessing) return;
+
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
     const doc = recentDocuments.find((d) => d.id === id);
     if (doc) {
       setCurrentWorkspaceId(id);
       setEditorContent(doc.content);
-      setCurrentTool(doc.defaultTool);
+      lastSavedContentRef.current = doc.content;
+
+      // Restore last selected tool for this document
+      const lastTool = localStorage.getItem(`shabdora_last_tool_${id}`) as ToolType | null;
+      setCurrentTool(lastTool || doc.defaultTool);
+
       setRefinedContent("");
       setShowDiff(false);
+      setSaveStatus("idle");
+      localStorage.setItem("shabdora_last_workspace_id", id);
       setActiveView("workspace"); // Route back to editor
     }
-  };
+  }, [recentDocuments, isProcessing]);
+
+  // Cancel any pending auto-save timeout on workspace switch or unmount
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, [currentWorkspaceId]);
 
   const handleCreateWorkspace = async (defaultTool: ToolType = "humanize") => {
     const tempId = `temp-${Math.random().toString(36).substring(2, 9)}`;
@@ -281,17 +346,61 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return errorMsg || "An unexpected error occurred. Please try again.";
   }, []);
 
+  const performSave = useCallback(async (contentToSave: string, idToSave: string) => {
+    if (contentToSave === lastSavedContentRef.current) {
+      setSaveStatus("saved");
+      return;
+    }
+
+    setSaveStatus("saving");
+    try {
+      const { error } = await workspaceService.updateWorkspace(idToSave, {
+        content: contentToSave,
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      lastSavedContentRef.current = contentToSave;
+      setSaveStatus("saved");
+
+      // Update in-memory recent documents list
+      setRecentDocuments((prev) =>
+        prev.map((doc) =>
+          doc.id === idToSave
+            ? { ...doc, content: contentToSave, lastModified: new Date().toISOString() }
+            : doc
+        )
+      );
+    } catch (err) {
+      console.error("Auto-save failed:", err);
+      setSaveStatus("failed");
+      showToast("Auto-save failed. Your changes are kept locally.", "error");
+    }
+  }, [showToast]);
+
   const handleSetEditorContent = useCallback((content: string) => {
     setEditorContent(content);
-    // Persist changes to database
-    if (currentWorkspaceId) {
-      workspaceService.updateWorkspace(currentWorkspaceId, {
-        content: content,
-      }).catch((err) => {
-        console.error("Failed to auto-save editor changes:", err);
-      });
+
+    if (!currentWorkspaceId) return;
+
+    // Track unsaved changes
+    if (content === lastSavedContentRef.current) {
+      setSaveStatus("saved");
+    } else {
+      setSaveStatus("unsaved");
     }
-  }, [currentWorkspaceId]);
+
+    // Debounce auto-save (900 ms)
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    saveTimeoutRef.current = setTimeout(() => {
+      performSave(content, currentWorkspaceId);
+    }, 900);
+  }, [currentWorkspaceId, performSave]);
 
   const updateEditorTextWithCursorPreservation = useCallback((newContent: string) => {
     // Call state and database update
@@ -375,11 +484,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     runAITool(currentTool);
   }, [currentTool, runAITool]);
 
-  const handleAcceptRefinedContent = useCallback(() => {
+  const handleAcceptRefinedContent = useCallback(async () => {
+    if (!currentWorkspaceId) return;
+
+    // Cancel any pending debounced save
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    // Call state update and update in-memory cache
     updateEditorTextWithCursorPreservation(refinedContent);
+
+    // Save immediately and synchronously
+    await performSave(refinedContent, currentWorkspaceId);
+
     setRefinedContent("");
     setShowDiff(false);
-  }, [updateEditorTextWithCursorPreservation, refinedContent]);
+  }, [currentWorkspaceId, refinedContent, updateEditorTextWithCursorPreservation, performSave]);
 
   const handleDiscardRefinedContent = useCallback(() => {
     setRefinedContent("");
@@ -396,6 +517,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         refinedContent,
         isProcessing,
         showDiff,
+        saveStatus,
         recentDocuments,
         activeView,
         loading,

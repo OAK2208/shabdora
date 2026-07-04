@@ -14,6 +14,7 @@ export default function EditorPlaceholder() {
     refinedContent,
     isProcessing,
     showDiff,
+    saveStatus,
     setEditorContent,
     processContent,
     acceptRefinedContent,
@@ -99,6 +100,20 @@ export default function EditorPlaceholder() {
               <span>{wordCount} words</span>
               <span className="text-border">•</span>
               <span>{charCount} characters</span>
+              <span className="text-border">•</span>
+              <span className={cn(
+                "font-semibold transition-colors duration-150",
+                saveStatus === "saving" && "text-muted-foreground animate-pulse",
+                saveStatus === "saved" && "text-primary font-bold",
+                saveStatus === "unsaved" && "text-amber-500 font-bold",
+                saveStatus === "failed" && "text-destructive font-bold"
+              )}>
+                {saveStatus === "idle" && "Idle"}
+                {saveStatus === "unsaved" && "Unsaved Changes"}
+                {saveStatus === "saving" && "Saving..."}
+                {saveStatus === "saved" && "Saved"}
+                {saveStatus === "failed" && "Save Failed"}
+              </span>
             </div>
             {editorContent.trim() && (
               <button

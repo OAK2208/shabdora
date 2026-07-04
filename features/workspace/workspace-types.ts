@@ -14,6 +14,8 @@ export interface Toast {
   type: "success" | "error" | "info";
 }
 
+export type SaveStatus = "idle" | "unsaved" | "saving" | "saved" | "failed";
+
 export interface WorkspaceContextType {
   currentTool: ToolType;
   currentWorkspaceId: string | null;
@@ -22,6 +24,7 @@ export interface WorkspaceContextType {
   refinedContent: string;
   isProcessing: boolean;
   showDiff: boolean;
+  saveStatus: SaveStatus;
   recentDocuments: Document[];
   activeView: "workspace" | "settings";
   loading: boolean;
