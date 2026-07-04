@@ -217,7 +217,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch (err: unknown) {
       console.error("Error deleting workspace:", err);
       // Revert optimistic delete by re-inserting
-      setRecentDocuments((prev) => [docToDelete, ...prev].sort((a, b) => 
+      setRecentDocuments((prev) => [docToDelete, ...prev].sort((a, b) =>
         new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()
       ));
       if (currentWorkspaceId === null || currentWorkspaceId === id) {
@@ -294,10 +294,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [currentWorkspaceId]);
 
   const updateEditorTextWithCursorPreservation = useCallback((newContent: string) => {
-    const textarea = document.querySelector('textarea[aria-label="Writing workspace canvas"]') as HTMLTextAreaElement | null;
-    const start = textarea?.selectionStart;
-    const end = textarea?.selectionEnd;
-
     // Call state and database update
     handleSetEditorContent(newContent);
 
@@ -310,19 +306,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             : doc
         )
       );
-    }
-
-    if (textarea && start !== undefined && end !== undefined) {
-      setTimeout(() => {
-        try {
-          textarea.focus();
-          const newLen = textarea.value.length;
-          textarea.selectionStart = Math.min(start, newLen);
-          textarea.selectionEnd = Math.min(end, newLen);
-        } catch (e) {
-          console.warn("Failed to restore cursor selection:", e);
-        }
-      }, 50);
     }
   }, [currentWorkspaceId, handleSetEditorContent]);
 
@@ -345,12 +328,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const response = await callAI({ tool, text: editorContent }, controller.signal);
 
       if (response.success) {
-        // Hide the diff panel when content is replaced directly
-        setShowDiff(false);
-        setRefinedContent("");
-
-        // Replace editor content and preserve cursor position
-        updateEditorTextWithCursorPreservation(response.result);
+        setRefinedContent(response.result);
+        setShowDiff(true);
         showToast(`${tool.charAt(0).toUpperCase() + tool.slice(1)} complete.`, "success");
       } else {
         const friendlyMessage = getFriendlyErrorMessage(response);
@@ -368,7 +347,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setIsProcessing(false);
       }
     }
-  }, [editorContent, showToast, getFriendlyErrorMessage, updateEditorTextWithCursorPreservation]);
+  }, [editorContent, showToast, getFriendlyErrorMessage]);
 
   const humanize = useCallback(async () => {
     await runAITool("humanize");
@@ -397,19 +376,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [currentTool, runAITool]);
 
   const handleAcceptRefinedContent = useCallback(() => {
-    setEditorContent(refinedContent);
+    updateEditorTextWithCursorPreservation(refinedContent);
     setRefinedContent("");
     setShowDiff(false);
-
-    // Save content to Supabase if workspace is open
-    if (currentWorkspaceId) {
-      workspaceService.updateWorkspace(currentWorkspaceId, {
-        content: refinedContent,
-      }).catch((err) => {
-        console.error("Failed to save refined content changes:", err);
-      });
-    }
-  }, [currentWorkspaceId, refinedContent]);
+  }, [updateEditorTextWithCursorPreservation, refinedContent]);
 
   const handleDiscardRefinedContent = useCallback(() => {
     setRefinedContent("");
