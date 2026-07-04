@@ -44,6 +44,7 @@ export default function Sidebar({
     renameWorkspace,
     deleteWorkspace,
     setActiveView,
+    isProcessing,
   } = useWorkspace();
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -104,9 +105,11 @@ export default function Sidebar({
       <div className="p-3">
         <button
           onClick={() => createWorkspace()}
+          disabled={isProcessing}
           className={cn(
             "flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2 text-sm font-semibold transition-all duration-150 hover:bg-primary/95 hover:shadow-[0_2px_8px_rgba(47,143,131,0.2)] focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
-            isCollapsed ? "h-10 w-10 p-0" : "px-4"
+            isCollapsed ? "h-10 w-10 p-0" : "px-4",
+            isProcessing && "opacity-40 pointer-events-none cursor-not-allowed"
           )}
           title="New Workspace"
           aria-label="Create new workspace"
@@ -127,6 +130,7 @@ export default function Sidebar({
               active={activeItem === "humanize"}
               onClick={() => setTool("humanize")}
               className="justify-center"
+              disabled={isProcessing}
             />
             <SidebarItem
               label="Rewrite"
@@ -134,6 +138,7 @@ export default function Sidebar({
               active={activeItem === "rewrite"}
               onClick={() => setTool("rewrite")}
               className="justify-center"
+              disabled={isProcessing}
             />
             <SidebarItem
               label="Grammar"
@@ -141,6 +146,7 @@ export default function Sidebar({
               active={activeItem === "grammar"}
               onClick={() => setTool("grammar")}
               className="justify-center"
+              disabled={isProcessing}
             />
             <SidebarItem
               label="Summarize"
@@ -148,6 +154,7 @@ export default function Sidebar({
               active={activeItem === "summarize"}
               onClick={() => setTool("summarize")}
               className="justify-center"
+              disabled={isProcessing}
             />
           </div>
         ) : (
@@ -158,6 +165,7 @@ export default function Sidebar({
               active={activeItem === "humanize"}
               onClick={() => setTool("humanize")}
               shortcut="⌘1"
+              disabled={isProcessing}
             />
             <SidebarItem
               label="Rewrite"
@@ -165,6 +173,7 @@ export default function Sidebar({
               active={activeItem === "rewrite"}
               onClick={() => setTool("rewrite")}
               shortcut="⌘2"
+              disabled={isProcessing}
             />
             <SidebarItem
               label="Grammar"
@@ -172,6 +181,7 @@ export default function Sidebar({
               active={activeItem === "grammar"}
               onClick={() => setTool("grammar")}
               shortcut="⌘3"
+              disabled={isProcessing}
             />
             <SidebarItem
               label="Summarize"
@@ -179,6 +189,7 @@ export default function Sidebar({
               active={activeItem === "summarize"}
               onClick={() => setTool("summarize")}
               shortcut="⌘4"
+              disabled={isProcessing}
             />
           </SidebarSection>
         )}
@@ -225,6 +236,7 @@ export default function Sidebar({
                         active={activeItem === item.id}
                         onClick={() => selectDocument(item.id)}
                         className="pr-12"
+                        disabled={isProcessing}
                       />
                       <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1.5 z-20">
                         <button
@@ -272,6 +284,7 @@ export default function Sidebar({
                   active={activeItem === item.id}
                   onClick={() => selectDocument(item.id)}
                   className="justify-center"
+                  disabled={isProcessing}
                 />
               ))
             )}
@@ -285,9 +298,11 @@ export default function Sidebar({
           {!isCollapsed && (
             <button
               onClick={() => setActiveView("settings")}
+              disabled={isProcessing}
               className={cn(
                 "flex items-center gap-2 rounded-xl px-2.5 py-1.75 text-[13px] font-semibold text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer",
-                activeItem === "settings" && "text-foreground font-bold bg-sidebar-accent/50"
+                activeItem === "settings" && "text-foreground font-bold bg-sidebar-accent/50",
+                isProcessing && "opacity-40 pointer-events-none cursor-not-allowed"
               )}
               aria-label="Workspace Settings"
             >
@@ -299,9 +314,11 @@ export default function Sidebar({
           {isCollapsed && (
             <button
               onClick={() => setActiveView("settings")}
+              disabled={isProcessing}
               className={cn(
                 "flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer mx-auto",
-                activeItem === "settings" && "bg-sidebar-accent text-foreground"
+                activeItem === "settings" && "bg-sidebar-accent text-foreground",
+                isProcessing && "opacity-40 pointer-events-none cursor-not-allowed"
               )}
               title="Settings"
               aria-label="Workspace Settings"

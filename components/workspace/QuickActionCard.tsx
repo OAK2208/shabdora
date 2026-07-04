@@ -10,6 +10,7 @@ interface QuickActionCardProps {
   onClick?: () => void;
   active?: boolean;
   className?: string;
+  disabled?: boolean;
 }
 
 export default function QuickActionCard({
@@ -19,16 +20,19 @@ export default function QuickActionCard({
   onClick,
   active = false,
   className,
+  disabled = false,
 }: QuickActionCardProps) {
   return (
     <button
       onClick={onClick}
+      disabled={disabled}
       className={cn(
         "group flex flex-col items-start text-left p-4.5 rounded-xl border transition-all duration-150 ease-out cursor-pointer",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary",
         active
           ? "border-primary bg-primary/[0.03] shadow-[0_1px_3px_rgba(47,143,131,0.05)]"
           : "border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.01)] hover:border-primary/70 hover:shadow-[0_3px_8px_rgba(0,0,0,0.015)] hover:-translate-y-[1px]",
+        disabled && "opacity-40 pointer-events-none cursor-not-allowed hover:translate-y-0",
         className
       )}
     >

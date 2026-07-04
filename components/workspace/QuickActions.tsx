@@ -11,7 +11,7 @@ interface QuickActionsProps {
 }
 
 export default function QuickActions({ className = "" }: QuickActionsProps) {
-  const { currentTool, setTool } = useWorkspace();
+  const { currentTool, setTool, isProcessing } = useWorkspace();
 
   const actions = [
     {
@@ -50,6 +50,7 @@ export default function QuickActions({ className = "" }: QuickActionsProps) {
           icon={act.icon}
           active={currentTool === act.id}
           onClick={() => setTool(act.id as ToolType)}
+          disabled={isProcessing}
         />
       ))}
     </div>

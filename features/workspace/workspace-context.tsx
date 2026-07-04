@@ -1,10 +1,11 @@
 "use client";
 
-import React, { createContext, useState, useEffect, ReactNode, useCallback } from "react";
+import React, { createContext, useState, useEffect, ReactNode, useCallback, useRef } from "react";
 import { ToolType, Document, WorkspaceContextType, Toast } from "./workspace-types";
 import { workspaceService } from "./workspace-service";
 import { mapDbWorkspaceToDocument } from "./workspace-utils";
 import { useAuth } from "@/features/auth/auth-hooks";
+import { callAI, AIClientResponse } from "@/features/ai/ai-client";
 
 let toastIdCounter = 0;
 
@@ -74,6 +75,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   };
 
   const handleSetTool = (tool: ToolType) => {
+    if (isProcessing) return; // Prevent switching tools while processing
     setCurrentTool(tool);
     setRefinedContent("");
     setShowDiff(false);
@@ -228,55 +230,173 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const handleClearEditor = () => {
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const getFriendlyErrorMessage = useCallback((response: AIClientResponse): string => {
+    const status = response.status;
+    const code = response.code;
+    const errorMsg = response.error || "";
+
+    if (status === 401) {
+      return "Your session has expired or you are unauthorized. Please log in again.";
+    }
+    if (status === 403) {
+      return "You do not have permission to use this AI tool.";
+    }
+    if (status === 429 || code === "RATE_LIMIT") {
+      return "Too many requests. Please wait a moment and try again.";
+    }
+    if (status === 503 || code === "PROVIDER_UNAVAILABLE") {
+      return "The AI service is temporarily unavailable. Please try again shortly.";
+    }
+    if (status === 504 || code === "TIMEOUT") {
+      return "The request timed out. Please try again with a shorter text.";
+    }
+    if (status === 500) {
+      return "A server error occurred. Please try again later.";
+    }
+    if (code === "OFFLINE") {
+      return "You are offline. Please check your internet connection.";
+    }
+
+    const lowerMsg = errorMsg.toLowerCase();
+    if (
+      lowerMsg.includes("gemini") ||
+      lowerMsg.includes("openai") ||
+      lowerMsg.includes("google") ||
+      lowerMsg.includes("api") ||
+      lowerMsg.includes("key") ||
+      lowerMsg.includes("credentials") ||
+      lowerMsg.includes("provider") ||
+      lowerMsg.includes("generative") ||
+      lowerMsg.includes("fetch") ||
+      lowerMsg.includes("status") ||
+      lowerMsg.includes("exception") ||
+      lowerMsg.includes("stack") ||
+      lowerMsg.includes("trace")
+    ) {
+      return "An unexpected error occurred with the AI service. Please try again later.";
+    }
+
+    return errorMsg || "An unexpected error occurred. Please try again.";
+  }, []);
+
+  const handleSetEditorContent = useCallback((content: string) => {
+    setEditorContent(content);
+    // Persist changes to database
+    if (currentWorkspaceId) {
+      workspaceService.updateWorkspace(currentWorkspaceId, {
+        content: content,
+      }).catch((err) => {
+        console.error("Failed to auto-save editor changes:", err);
+      });
+    }
+  }, [currentWorkspaceId]);
+
+  const updateEditorTextWithCursorPreservation = useCallback((newContent: string) => {
+    const textarea = document.querySelector('textarea[aria-label="Writing workspace canvas"]') as HTMLTextAreaElement | null;
+    const start = textarea?.selectionStart;
+    const end = textarea?.selectionEnd;
+
+    // Call state and database update
+    handleSetEditorContent(newContent);
+
+    // Update in-memory recent documents list
+    if (currentWorkspaceId) {
+      setRecentDocuments((prev) =>
+        prev.map((doc) =>
+          doc.id === currentWorkspaceId
+            ? { ...doc, content: newContent, lastModified: new Date().toISOString() }
+            : doc
+        )
+      );
+    }
+
+    if (textarea && start !== undefined && end !== undefined) {
+      setTimeout(() => {
+        try {
+          textarea.focus();
+          const newLen = textarea.value.length;
+          textarea.selectionStart = Math.min(start, newLen);
+          textarea.selectionEnd = Math.min(end, newLen);
+        } catch (e) {
+          console.warn("Failed to restore cursor selection:", e);
+        }
+      }, 50);
+    }
+  }, [currentWorkspaceId, handleSetEditorContent]);
+
+  const runAITool = useCallback(async (tool: ToolType) => {
+    if (!editorContent.trim()) {
+      showToast("Text content cannot be empty.", "error");
+      return;
+    }
+
+    // 1. Abort previous request if any is running
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    setIsProcessing(true);
+
+    try {
+      const response = await callAI({ tool, text: editorContent }, controller.signal);
+
+      if (response.success) {
+        // Hide the diff panel when content is replaced directly
+        setShowDiff(false);
+        setRefinedContent("");
+
+        // Replace editor content and preserve cursor position
+        updateEditorTextWithCursorPreservation(response.result);
+        showToast(`${tool.charAt(0).toUpperCase() + tool.slice(1)} complete.`, "success");
+      } else {
+        const friendlyMessage = getFriendlyErrorMessage(response);
+        showToast(friendlyMessage, "error");
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        // Ignored since request was intentionally aborted
+        return;
+      }
+      showToast("A connection error occurred. Please try again.", "error");
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsProcessing(false);
+      }
+    }
+  }, [editorContent, showToast, getFriendlyErrorMessage, updateEditorTextWithCursorPreservation]);
+
+  const humanize = useCallback(async () => {
+    await runAITool("humanize");
+  }, [runAITool]);
+
+  const rewrite = useCallback(async () => {
+    await runAITool("rewrite");
+  }, [runAITool]);
+
+  const grammar = useCallback(async () => {
+    await runAITool("grammar");
+  }, [runAITool]);
+
+  const summarize = useCallback(async () => {
+    await runAITool("summarize");
+  }, [runAITool]);
+
+  const handleClearEditor = useCallback(() => {
     setEditorContent("");
     setRefinedContent("");
     setShowDiff(false);
-  };
+  }, []);
 
-  const handleProcessContent = () => {
-    if (!editorContent.trim()) return;
+  const handleProcessContent = useCallback(() => {
+    runAITool(currentTool);
+  }, [currentTool, runAITool]);
 
-    setIsProcessing(true);
-
-    setTimeout(() => {
-      setIsProcessing(false);
-      setShowDiff(true);
-
-      // Generate contextually styled mock refined content
-      if (currentTool === "humanize") {
-        setRefinedContent(
-          editorContent.length > 50
-            ? "I took a look at the content. The project definitely has a lot of promise, but we'll need to polish a few sections to make sure it aligns with our goals. Let's make sure the tone is direct and natural."
-            : "Here is a natural, conversational version of your writing. It flows much better now."
-        );
-      } else if (currentTool === "rewrite") {
-        setRefinedContent(
-          `Refined Draft:\n\n${editorContent
-            .split(". ")
-            .map((s) => `Let's rephrase this: ${s}`)
-            .join(". ")}`
-        );
-      } else if (currentTool === "grammar") {
-        setRefinedContent(
-          "Polished Version:\n\n" +
-            editorContent
-              .replace(/\bi\b/g, "I")
-              .replace(/\bteh\b/g, "the")
-              .replace(/\bcant\b/g, "cannot") +
-            "\n\n[Grammar check complete: Corrected style and capitalization]"
-        );
-      } else if (currentTool === "summarize") {
-        setRefinedContent(
-          `Summary Points:\n• Identified key thesis elements from the text.\n• Outlined the primary strategic arguments.\n• Condensed body paragraphs into readable action items.`
-        );
-      } else {
-        setRefinedContent("Refined text placeholder based on action: " + currentTool);
-      }
-    }, 1200);
-  };
-
-  const handleAcceptRefinedContent = () => {
+  const handleAcceptRefinedContent = useCallback(() => {
     setEditorContent(refinedContent);
     setRefinedContent("");
     setShowDiff(false);
@@ -289,25 +409,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         console.error("Failed to save refined content changes:", err);
       });
     }
-  };
+  }, [currentWorkspaceId, refinedContent]);
 
-  const handleDiscardRefinedContent = () => {
+  const handleDiscardRefinedContent = useCallback(() => {
     setRefinedContent("");
     setShowDiff(false);
-  };
-
-  // Expose content updates to let page trigger save manually or sync
-  const handleSetEditorContent = (content: string) => {
-    setEditorContent(content);
-    // Persist changes to database
-    if (currentWorkspaceId) {
-      workspaceService.updateWorkspace(currentWorkspaceId, {
-        content: content,
-      }).catch((err) => {
-        console.error("Failed to auto-save editor changes:", err);
-      });
-    }
-  };
+  }, []);
 
   return (
     <WorkspaceContext.Provider
@@ -336,6 +443,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setActiveView,
         removeToast,
         showToast,
+        humanize,
+        rewrite,
+        grammar,
+        summarize,
       }}
     >
       {children}

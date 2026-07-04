@@ -12,6 +12,7 @@ interface SidebarItemProps {
   badge?: string | number;
   shortcut?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export default function SidebarItem({
@@ -22,16 +23,19 @@ export default function SidebarItem({
   badge,
   shortcut,
   className,
+  disabled = false,
 }: SidebarItemProps) {
   return (
     <button
       onClick={onClick}
+      disabled={disabled}
       className={cn(
         "group flex w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-1.75 text-[13px] font-semibold transition-colors duration-150 relative cursor-pointer",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:bg-sidebar-accent",
         active
           ? "text-foreground font-bold"
           : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
+        disabled && "opacity-40 pointer-events-none cursor-not-allowed",
         className
       )}
     >

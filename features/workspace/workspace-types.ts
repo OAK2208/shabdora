@@ -39,6 +39,10 @@ export interface WorkspaceContextType {
   setActiveView: (view: "workspace" | "settings") => void;
   removeToast: (id: string) => void;
   showToast: (message: string, type: "success" | "error" | "info") => void;
+  humanize: () => Promise<void>;
+  rewrite: () => Promise<void>;
+  grammar: () => Promise<void>;
+  summarize: () => Promise<void>;
 }
 
 export interface DbProfile {
