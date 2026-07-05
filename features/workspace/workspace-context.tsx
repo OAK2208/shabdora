@@ -402,6 +402,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }, 900);
   }, [currentWorkspaceId, performSave]);
 
+  const forceSave = useCallback(async () => {
+    if (!currentWorkspaceId) return;
+
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    await performSave(editorContent, currentWorkspaceId);
+
+    if (editorContent === lastSavedContentRef.current) {
+      showToast("Changes saved successfully.", "success");
+    }
+  }, [currentWorkspaceId, editorContent, performSave, showToast]);
+
   const updateEditorTextWithCursorPreservation = useCallback((newContent: string) => {
     // Call state and database update
     handleSetEditorContent(newContent);
@@ -539,6 +553,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         rewrite,
         grammar,
         summarize,
+        forceSave,
       }}
     >
       {children}

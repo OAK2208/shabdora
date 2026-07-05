@@ -46,6 +46,7 @@ export interface WorkspaceContextType {
   rewrite: () => Promise<void>;
   grammar: () => Promise<void>;
   summarize: () => Promise<void>;
+  forceSave: () => Promise<void>;
 }
 
 export interface DbProfile {
