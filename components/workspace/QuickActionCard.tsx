@@ -27,12 +27,12 @@ export default function QuickActionCard({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "group flex flex-col items-start text-left p-4.5 rounded-xl border transition-all duration-150 ease-out cursor-pointer",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary",
+        "group flex flex-col items-start text-left p-5 rounded-xl border transition-all duration-150 ease-out cursor-pointer",
+        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2F8F83] focus-visible:border-[#2F8F83]",
         active
-          ? "border-primary bg-primary/[0.03] shadow-[0_1px_3px_rgba(47,143,131,0.05)]"
-          : "border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.01)] hover:border-primary/70 hover:shadow-[0_3px_8px_rgba(0,0,0,0.015)] hover:-translate-y-[1px]",
-        disabled && "opacity-40 pointer-events-none cursor-not-allowed hover:translate-y-0",
+          ? "border-[#2F8F83] bg-[#2F8F83]/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+          : "border-[#2A2A2A] bg-[#171717] shadow-sm hover:border-[#2F8F83]/70 hover:bg-[#2A2A2A]/40 hover:shadow-[0_2px_6px_rgba(0,0,0,0.05)]",
+        disabled && "opacity-40 pointer-events-none cursor-not-allowed",
         className
       )}
     >
@@ -40,21 +40,21 @@ export default function QuickActionCard({
         className={cn(
           "flex h-9 w-9 items-center justify-center rounded-lg mb-4 transition-all duration-150",
           active
-            ? "bg-primary text-primary-foreground"
-            : "bg-secondary text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground"
+            ? "bg-[#2F8F83] text-white"
+            : "bg-[#0F1115] text-[#9CA3AF] group-hover:bg-[#2F8F83] group-hover:text-white"
         )}
       >
         <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
       </div>
       <h3
         className={cn(
-          "text-sm font-bold mb-1 transition-colors",
-          active ? "text-primary" : "text-foreground group-hover:text-primary"
+          "text-sm font-semibold mb-1 transition-colors",
+          active ? "text-[#2F8F83]" : "text-[#F3F4F6] group-hover:text-[#2F8F83]"
         )}
       >
         {title}
       </h3>
-      <p className="text-[12px] text-muted-foreground leading-normal">
+      <p className="text-xs text-[#9CA3AF] font-normal leading-normal">
         {description}
       </p>
     </button>

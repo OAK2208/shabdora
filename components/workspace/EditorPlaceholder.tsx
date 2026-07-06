@@ -144,7 +144,7 @@ export default function EditorPlaceholder() {
   return (
     <div
       onKeyDown={handleKeyDown}
-      className="flex flex-col flex-1 gap-6 h-full min-h-0"
+      className="flex flex-col flex-1 gap-6 h-full min-h-0 lg:-mx-12"
       tabIndex={-1} // Allow capturing keyboard events on container
     >
       {/* Editor Frame */}
@@ -152,21 +152,23 @@ export default function EditorPlaceholder() {
         {/* Input Text Box */}
         <div
           className={cn(
-            "flex-1 flex flex-col rounded-xl border bg-card overflow-hidden transition-all duration-150",
-            isFocused ? "border-primary ring-1 ring-primary/45" : "border-border shadow-[0_1px_3px_rgba(0,0,0,0.015)]",
-            showDiff ? "lg:max-w-[50%]" : "w-full"
+            "flex-1 flex flex-col rounded-xl border bg-[#171717] overflow-hidden transition-all duration-150",
+            isFocused
+              ? "border-[#2F8F83] ring-1 ring-[#2F8F83]/20"
+              : "border-[#2A2A2A] shadow-[0_1px_3px_rgba(0,0,0,0.08)]",
+            showDiff ? "lg:max-w-[40%] lg:flex-[4]" : "w-full"
           )}
         >
           {/* Editor Header controls */}
-          <div className="flex h-11 items-center justify-between border-b border-border bg-sidebar/30 px-3.5 select-none">
-            <span className="text-[10px] font-bold text-muted-foreground/80 uppercase tracking-wider">
+          <div className="flex h-11 items-center justify-between border-b border-[#2A2A2A] bg-[#121212] px-4 select-none">
+            <span className="text-xs font-semibold text-[#9CA3AF] uppercase tracking-wider">
               Source Text
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 onClick={handlePaste}
                 aria-label="Paste content from clipboard"
-                className="flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-sidebar-accent hover:text-foreground cursor-pointer transition-colors duration-150"
+                className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#9CA3AF] hover:bg-[#2A2A2A] hover:text-[#F3F4F6] cursor-pointer transition-all duration-150"
                 title="Paste from clipboard"
               >
                 <Clipboard className="h-3.5 w-3.5" />
@@ -176,7 +178,7 @@ export default function EditorPlaceholder() {
                 onClick={clearEditor}
                 disabled={!editorContent}
                 aria-label="Clear source text editor"
-                className="flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-sidebar-accent hover:text-destructive disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground cursor-pointer transition-colors duration-150"
+                className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#9CA3AF] hover:bg-[#2A2A2A] hover:text-[#DC2626] disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] cursor-pointer transition-all duration-150"
                 title="Clear text"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -198,29 +200,29 @@ export default function EditorPlaceholder() {
               onDrop={handleDrop}
               readOnly={isProcessing}
               placeholder={!editorContent && !isFocused ? "" : activeToolMeta.editorPlaceholder}
-              className="flex-1 p-6 text-sm bg-transparent border-0 outline-none resize-none text-foreground leading-relaxed placeholder:text-muted-foreground/50 focus:ring-0"
+              className="flex-1 p-6 text-sm bg-transparent border-0 outline-none resize-none text-[#F3F4F6] leading-6 font-normal placeholder:text-[#9CA3AF]/40 focus:ring-0"
               aria-label="Writing workspace canvas"
             />
             {!editorContent && !isFocused && (
-              <div className="absolute top-6 left-6 text-sm text-muted-foreground/35 pointer-events-none select-none">
+              <div className="absolute top-6 left-6 text-sm text-[#9CA3AF]/40 pointer-events-none select-none">
                 Start typing or paste your text to begin.
               </div>
             )}
           </div>
 
           {/* Editor Footer metadata */}
-          <div className="flex h-11 items-center justify-between border-t border-border bg-sidebar/10 px-4 text-[11px] text-muted-foreground select-none">
+          <div className="flex h-11 items-center justify-between border-t border-[#2A2A2A] bg-[#121212] px-4 text-xs text-[#9CA3AF] select-none">
             <div className="flex items-center gap-3 font-medium">
               <span>{wordCount} words</span>
-              <span className="text-border">•</span>
+              <span className="text-[#2A2A2A]">•</span>
               <span>{charCount} characters</span>
-              <span className="text-border">•</span>
+              <span className="text-[#2A2A2A]">•</span>
               <span className={cn(
-                "font-semibold transition-colors duration-150",
-                saveStatus === "saving" && "text-muted-foreground animate-pulse",
-                saveStatus === "saved" && "text-primary font-bold",
-                saveStatus === "unsaved" && "text-amber-500 font-bold",
-                saveStatus === "failed" && "text-destructive font-bold"
+                "font-medium transition-colors duration-150",
+                saveStatus === "saving" && "text-[#9CA3AF] animate-pulse",
+                saveStatus === "saved" && "text-[#16A34A]",
+                saveStatus === "unsaved" && "text-[#D97706]",
+                saveStatus === "failed" && "text-[#DC2626]"
               )}>
                 {saveStatus === "idle" && "Idle"}
                 {saveStatus === "unsaved" && "Unsaved Changes"}
@@ -234,7 +236,7 @@ export default function EditorPlaceholder() {
                 onClick={processContent}
                 disabled={isProcessing}
                 aria-label={`Run AI ${currentTool} tool`}
-                className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-1.5 text-[11px] font-bold text-primary-foreground hover:bg-primary/95 hover:shadow-[0_2px_8px_rgba(47,143,131,0.15)] transition-all cursor-pointer disabled:opacity-60 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                className="flex h-8 items-center gap-1.5 rounded-lg bg-[#2F8F83] px-3.5 text-xs font-medium text-white hover:bg-[#27766D] transition-all duration-150 cursor-pointer disabled:opacity-60 shadow-sm"
               >
                 {isProcessing ? (
                   <>
@@ -262,11 +264,11 @@ export default function EditorPlaceholder() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
-              className="flex-1 flex flex-col rounded-xl border border-border bg-card overflow-hidden lg:max-w-[50%] shadow-[0_1px_3px_rgba(0,0,0,0.015)]"
+              className="flex-[1.5] flex flex-col rounded-xl border border-[#2A2A2A] bg-[#171717] overflow-hidden lg:max-w-[60%] lg:flex-[6] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
             >
               {/* Header */}
-              <div className="flex h-11 items-center justify-between border-b border-border bg-sidebar/30 px-3.5 select-none">
-                <span className="text-[10px] font-bold text-primary uppercase tracking-wider flex items-center gap-1">
+              <div className="flex h-11 items-center justify-between border-b border-[#2A2A2A] bg-[#121212] px-4 select-none">
+                <span className="text-xs font-semibold text-[#2F8F83] uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Refined Output</span>
                 </span>
@@ -274,12 +276,12 @@ export default function EditorPlaceholder() {
                   <button
                     onClick={handleCopy}
                     aria-label="Copy refined output to clipboard"
-                    className="flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-sidebar-accent hover:text-foreground cursor-pointer transition-colors duration-150"
+                    className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#9CA3AF] hover:bg-[#2A2A2A] hover:text-[#F3F4F6] cursor-pointer transition-all duration-150"
                   >
                     {copied ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-primary" />
-                        <span className="text-primary font-bold">Copied</span>
+                        <Check className="h-3.5 w-3.5 text-[#2F8F83]" />
+                        <span className="text-[#2F8F83] font-medium">Copied</span>
                       </>
                     ) : (
                       <>
@@ -291,7 +293,7 @@ export default function EditorPlaceholder() {
                   <button
                     onClick={acceptRefinedContent}
                     aria-label="Apply refined output to source editor"
-                    className="flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/10 cursor-pointer transition-colors duration-150"
+                    className="flex h-8 items-center gap-1.5 rounded-lg bg-[#2F8F83] px-3 text-xs font-medium text-white hover:bg-[#27766D] cursor-pointer transition-all duration-150 shadow-sm"
                     title="Replace original text with refined version"
                   >
                     <Undo className="h-3.5 w-3.5" />
@@ -301,16 +303,16 @@ export default function EditorPlaceholder() {
               </div>
 
               {/* Refined Content */}
-              <div className="flex-1 p-6 text-sm overflow-y-auto leading-relaxed text-foreground whitespace-pre-wrap selection:bg-primary/20 bg-primary/[0.01]">
+              <div className="flex-1 p-6 text-sm overflow-y-auto leading-7 text-[#F3F4F6] whitespace-pre-wrap selection:bg-[#2F8F83]/20 bg-[#171717]">
                 {refinedContent}
               </div>
 
               {/* Close Bar */}
-              <div className="flex h-11 items-center justify-end border-t border-border bg-sidebar/10 px-4">
+              <div className="flex h-11 items-center justify-end border-t border-[#2A2A2A] bg-[#121212] px-4">
                 <button
                   onClick={discardRefinedContent}
                   aria-label="Close refined output preview panel"
-                  className="text-[11px] font-bold text-muted-foreground hover:text-foreground cursor-pointer transition-colors duration-150"
+                  className="flex h-8 items-center justify-center rounded-lg border border-[#2A2A2A] bg-[#171717] px-3 text-xs font-medium text-[#9CA3AF] hover:bg-[#2A2A2A] hover:text-[#F3F4F6] cursor-pointer transition-all duration-150 shadow-sm"
                 >
                   Close panel
                 </button>
