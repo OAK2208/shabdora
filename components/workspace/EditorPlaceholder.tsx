@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Sparkles, Clipboard, Trash2, Check, RefreshCw, Undo, Copy } from "lucide-react";
+import { Sparkles, Clipboard, Trash2, Check, RefreshCw, Undo, Copy, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useWorkspace } from "@/features/workspace/workspace-hooks";
 import { toolMetadataMap } from "@/features/workspace/workspace-data";
@@ -54,6 +54,9 @@ export default function EditorPlaceholder() {
 
   const wordCount = editorContent.trim() ? editorContent.trim().split(/\s+/).length : 0;
   const charCount = editorContent.length;
+
+  const refinedWordCount = refinedContent.trim() ? refinedContent.trim().split(/\s+/).length : 0;
+  const refinedReadTime = refinedWordCount > 0 ? Math.max(1, Math.round((refinedWordCount / 200) * 60)) : 0;
 
   const handlePaste = async () => {
     try {
@@ -144,8 +147,8 @@ export default function EditorPlaceholder() {
   return (
     <div
       onKeyDown={handleKeyDown}
-      className="flex flex-col flex-1 gap-6 h-full min-h-0 lg:-mx-12"
-      tabIndex={-1} // Allow capturing keyboard events on container
+      className="flex flex-col flex-1 gap-6 h-[65vh] lg:h-[68vh] min-h-0 -mt-6 -mb-6 lg:-mx-12"
+      tabIndex={-1}
     >
       {/* Editor Frame */}
       <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
@@ -200,12 +203,36 @@ export default function EditorPlaceholder() {
               onDrop={handleDrop}
               readOnly={isProcessing}
               placeholder={!editorContent && !isFocused ? "" : activeToolMeta.editorPlaceholder}
-              className="flex-1 p-6 text-sm bg-transparent border-0 outline-none resize-none text-[#F3F4F6] leading-6 font-normal placeholder:text-[#9CA3AF]/40 focus:ring-0"
+              className="flex-1 p-6 pb-16 text-sm bg-transparent border-0 outline-none resize-none text-[#F3F4F6] leading-6 font-normal placeholder:text-[#9CA3AF]/40 focus:ring-0"
               aria-label="Writing workspace canvas"
             />
             {!editorContent && !isFocused && (
               <div className="absolute top-6 left-6 text-sm text-[#9CA3AF]/40 pointer-events-none select-none">
                 Start typing or paste your text to begin.
+              </div>
+            )}
+            {editorContent.trim() && (
+              <div className="absolute bottom-4 right-4 z-10">
+                <button
+                  onClick={processContent}
+                  disabled={isProcessing}
+                  aria-label={`Run AI ${currentTool} tool`}
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-[#2F8F83] px-3.5 text-xs font-medium text-white hover:bg-[#27766D] transition-all duration-150 cursor-pointer disabled:opacity-60 shadow-sm"
+                >
+                  {isProcessing ? (
+                    <>
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                      <span>Processing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>
+                        Run {currentTool.charAt(0).toUpperCase() + currentTool.slice(1)}
+                      </span>
+                    </>
+                  )}
+                </button>
               </div>
             )}
           </div>
@@ -231,28 +258,6 @@ export default function EditorPlaceholder() {
                 {saveStatus === "failed" && "Save Failed"}
               </span>
             </div>
-            {editorContent.trim() && (
-              <button
-                onClick={processContent}
-                disabled={isProcessing}
-                aria-label={`Run AI ${currentTool} tool`}
-                className="flex h-8 items-center gap-1.5 rounded-lg bg-[#2F8F83] px-3.5 text-xs font-medium text-white hover:bg-[#27766D] transition-all duration-150 cursor-pointer disabled:opacity-60 shadow-sm"
-              >
-                {isProcessing ? (
-                  <>
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                    <span>Processing...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>
-                      Run {currentTool.charAt(0).toUpperCase() + currentTool.slice(1)}
-                    </span>
-                  </>
-                )}
-              </button>
-            )}
           </div>
         </div>
 
@@ -291,9 +296,26 @@ export default function EditorPlaceholder() {
                     )}
                   </button>
                   <button
+                    onClick={discardRefinedContent}
+                    aria-label="Close refined output preview panel"
+                    className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#9CA3AF] hover:bg-[#2A2A2A] hover:text-[#DC2626] cursor-pointer transition-all duration-150"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Close</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Refined Content */}
+              <div className="relative flex-1 flex flex-col min-h-0">
+                <div className="flex-1 p-6 pb-16 text-sm overflow-y-auto leading-7 text-[#F3F4F6] whitespace-pre-wrap selection:bg-[#2F8F83]/20 bg-[#171717]">
+                  {refinedContent}
+                </div>
+                <div className="absolute bottom-4 right-4 z-10">
+                  <button
                     onClick={acceptRefinedContent}
                     aria-label="Apply refined output to source editor"
-                    className="flex h-8 items-center gap-1.5 rounded-lg bg-[#2F8F83] px-3 text-xs font-medium text-white hover:bg-[#27766D] cursor-pointer transition-all duration-150 shadow-sm"
+                    className="flex h-8 items-center gap-1.5 rounded-lg bg-[#2F8F83] px-3.5 text-xs font-medium text-white hover:bg-[#27766D] transition-all duration-150 cursor-pointer shadow-sm"
                     title="Replace original text with refined version"
                   >
                     <Undo className="h-3.5 w-3.5" />
@@ -302,20 +324,13 @@ export default function EditorPlaceholder() {
                 </div>
               </div>
 
-              {/* Refined Content */}
-              <div className="flex-1 p-6 text-sm overflow-y-auto leading-7 text-[#F3F4F6] whitespace-pre-wrap selection:bg-[#2F8F83]/20 bg-[#171717]">
-                {refinedContent}
-              </div>
-
-              {/* Close Bar */}
-              <div className="flex h-11 items-center justify-end border-t border-[#2A2A2A] bg-[#121212] px-4">
-                <button
-                  onClick={discardRefinedContent}
-                  aria-label="Close refined output preview panel"
-                  className="flex h-8 items-center justify-center rounded-lg border border-[#2A2A2A] bg-[#171717] px-3 text-xs font-medium text-[#9CA3AF] hover:bg-[#2A2A2A] hover:text-[#F3F4F6] cursor-pointer transition-all duration-150 shadow-sm"
-                >
-                  Close panel
-                </button>
+              {/* Refined Footer metadata */}
+              <div className="flex h-11 items-center border-t border-[#2A2A2A] bg-[#121212] px-4 text-xs text-[#9CA3AF] select-none font-medium">
+                <span>{refinedWordCount} words</span>
+                <span className="mx-2 text-[#2A2A2A]">•</span>
+                <span>{refinedReadTime} sec read</span>
+                <span className="mx-2 text-[#2A2A2A]">•</span>
+                <span>Gemini 2.5 Flash</span>
               </div>
             </motion.div>
           )}

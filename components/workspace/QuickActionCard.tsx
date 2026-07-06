@@ -27,7 +27,7 @@ export default function QuickActionCard({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "group flex flex-col items-start text-left p-5 rounded-xl border transition-all duration-150 ease-out cursor-pointer",
+        "group flex flex-col items-start text-left py-3.5 px-4 rounded-xl border transition-all duration-150 ease-out cursor-pointer",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2F8F83] focus-visible:border-[#2F8F83]",
         active
           ? "border-[#2F8F83] bg-[#2F8F83]/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
@@ -38,7 +38,7 @@ export default function QuickActionCard({
     >
       <div
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-lg mb-4 transition-all duration-150",
+          "flex h-9 w-9 items-center justify-center rounded-lg mb-3 transition-all duration-150",
           active
             ? "bg-[#2F8F83] text-white"
             : "bg-[#0F1115] text-[#9CA3AF] group-hover:bg-[#2F8F83] group-hover:text-white"

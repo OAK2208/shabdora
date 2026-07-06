@@ -18,7 +18,7 @@ export default function EmptyWorkspace() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-start flex-1 pt-6 pb-4 sm:pt-10 text-center max-w-4xl mx-auto space-y-10">
+    <div className="flex flex-col items-center justify-start flex-1 pt-6 pb-4 sm:pt-10 text-center max-w-4xl mx-auto space-y-7">
       {/* Large Hero Section */}
       <div className="space-y-4 max-w-2xl select-none">
         <div className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#2F8F83]/10 text-[#2F8F83]">
@@ -60,7 +60,7 @@ export default function EmptyWorkspace() {
 
       {/* Quick Actions Title */}
       <div className="w-full space-y-6">
-        <div className="flex items-center justify-between border-b border-[#2A2A2A] pb-4 select-none">
+        <div className="flex items-center justify-between border-b border-[#2A2A2A] pb-3 select-none">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
             Or choose a quick template
           </h3>
