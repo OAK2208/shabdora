@@ -18,127 +18,81 @@ export const mapSupabaseUser = (sessionUser: User): AuthUser => {
   };
 };
 
+const guestUser: AuthUser = {
+  id: "guest-user-id",
+  email: "guest@shabdora.com",
+  fullName: "Guest User",
+  rawUser: {
+    id: "guest-user-id",
+    email: "guest@shabdora.com",
+    user_metadata: {
+      full_name: "Guest User",
+    },
+    app_metadata: {},
+    aud: "authenticated",
+    created_at: new Date().toISOString(),
+  } as any,
+};
+
+const guestSession: Session = {
+  access_token: "dummy-token",
+  token_type: "bearer",
+  expires_in: 3600,
+  refresh_token: "dummy-refresh-token",
+  user: guestUser.rawUser,
+};
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(guestUser);
+  const [session, setSession] = useState<Session | null>(guestSession);
+  const [loading, setLoading] = useState(false);
 
   const refreshSession = async () => {
-    try {
-      const { session: currentSession } = await authService.getSession();
-      setSession(currentSession);
-      setUser(currentSession?.user ? mapSupabaseUser(currentSession.user) : null);
-    } catch (err) {
-      console.error("Error refreshing session:", err);
-    } finally {
-      setLoading(false);
-    }
+    setSession(guestSession);
+    setUser(guestUser);
+    setLoading(false);
   };
 
   useEffect(() => {
-    let active = true;
-
-    async function getInitialSession() {
-      try {
-        const { session: currentSession } = await authService.getSession();
-        if (active) {
-          setSession(currentSession);
-          setUser(currentSession?.user ? mapSupabaseUser(currentSession.user) : null);
-        }
-      } catch (err) {
-        console.error("Error refreshing session:", err);
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    getInitialSession();
-
-    // Subscribe to auth state updates
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, currentSession) => {
-        if (active) {
-          setSession(currentSession);
-          setUser(currentSession?.user ? mapSupabaseUser(currentSession.user) : null);
-          setLoading(false);
-        }
-      }
-    );
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
+    setSession(guestSession);
+    setUser(guestUser);
+    setLoading(false);
   }, []);
 
   const login = async (email: string, password: string) => {
-    try {
-      const { data, error } = await authService.signIn(email, password);
-      if (error) throw error;
-      if (data.session) {
-        setSession(data.session);
-        setUser(mapSupabaseUser(data.session.user));
-      }
-      return { error: null };
-    } catch (err) {
-      console.error("Login context error:", err);
-      return { error: err as AuthError };
-    }
+    return { error: null };
   };
 
   const signup = async (email: string, password: string, fullName: string) => {
-    try {
-      const { data, error } = await authService.signUp(email, password, fullName);
-      if (error) throw error;
-      if (data?.session) {
-        setSession(data.session);
-        setUser(mapSupabaseUser(data.session.user));
-      }
-      return { error: null };
-    } catch (err) {
-      console.error("Signup context error:", err);
-      return { error: err as AuthError };
-    }
+    return { error: null };
   };
 
   const logout = async () => {
     setLoading(true);
     try {
-      const { error } = await authService.signOut();
-      if (error) throw error;
+      localStorage.removeItem("shabdora_guest_workspaces");
+      localStorage.removeItem("shabdora_last_workspace_id");
       setUser(null);
       setSession(null);
+      // Wait briefly to simulate logout, then set back to guest user
+      setTimeout(() => {
+        setUser(guestUser);
+        setSession(guestSession);
+        setLoading(false);
+      }, 500);
       return { error: null };
     } catch (err) {
       console.error("Logout context error:", err);
       return { error: err as AuthError };
-    } finally {
-      setLoading(false);
     }
   };
 
   const resetPassword = async (email: string) => {
-    try {
-      const { error } = await authService.resetPasswordForEmail(email);
-      if (error) throw error;
-      return { error: null };
-    } catch (err) {
-      console.error("Reset password context error:", err);
-      return { error: err as AuthError };
-    }
+    return { error: null };
   };
 
   const updatePassword = async (password: string) => {
-    try {
-      const { error } = await authService.updatePassword(password);
-      if (error) throw error;
-      return { error: null };
-    } catch (err) {
-      console.error("Update password context error:", err);
-      return { error: err as AuthError };
-    }
+    return { error: null };
   };
 
   return (

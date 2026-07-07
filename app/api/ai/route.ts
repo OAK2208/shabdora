@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/features/auth/supabase-server";
+// import { createClient } from "@/features/auth/supabase-server";
 import { aiService } from "@/features/ai/ai-service";
 import { validateText } from "@/features/ai/ai-utils";
 import { AIError } from "@/features/ai/ai-types";
@@ -11,6 +11,8 @@ import { AIError } from "@/features/ai/ai-types";
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     // 1. Authenticate user using Supabase server client (retrieves session/user from cookies)
+    // Auth check bypassed for Portfolio Demo version to enable passwordless guest usage.
+    /*
     const supabase = await createClient();
     const {
       data: { user },
@@ -23,6 +25,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { status: 401 }
       );
     }
+    */
 
     // 2. Parse request JSON body safely
     const body = (await request.json().catch(() => null)) as {

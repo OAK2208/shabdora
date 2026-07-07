@@ -1,4 +1,3 @@
-import { supabase } from "@/features/auth/supabase-client";
 import { DbWorkspace, ToolType } from "./workspace-types";
 import { PostgrestError } from "@supabase/supabase-js";
 
@@ -9,17 +8,50 @@ export interface WorkspaceServiceError {
   hint?: string;
 }
 
+const LOCAL_STORAGE_KEY = "shabdora_guest_workspaces";
+
+function getLocalWorkspaces(): DbWorkspace[] {
+  if (typeof window === "undefined") return [];
+  const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
+  if (!stored) {
+    const defaultWorkspace: DbWorkspace = {
+      id: "default-workspace",
+      name: "Welcome to Shabdora",
+      content: "Welcome to Shabdora! This is a premium writing workspace. Write or paste your text here, then choose a tool from the sidebar or click 'Quick Actions' to rewrite, humanize, improve grammar, or summarize your text.",
+      default_tool: "humanize",
+      user_id: "guest-user-id",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify([defaultWorkspace]));
+    return [defaultWorkspace];
+  }
+  try {
+    return JSON.parse(stored);
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLocalWorkspaces(workspaces: DbWorkspace[]): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(workspaces));
+}
+
 export const workspaceService = {
   async fetchWorkspaces(): Promise<{
     data: DbWorkspace[] | null;
     error: PostgrestError | WorkspaceServiceError | null;
   }> {
-    const { data, error } = await supabase
-      .from("workspaces")
-      .select("*")
-      .order("updated_at", { ascending: false });
-
-    return { data: data as DbWorkspace[] | null, error };
+    try {
+      const data = getLocalWorkspaces();
+      return { data, error: null };
+    } catch (err: any) {
+      return {
+        data: null,
+        error: { message: err.message || "Failed to load local workspaces." }
+      };
+    }
   },
 
   async createWorkspace(
@@ -30,31 +62,26 @@ export const workspaceService = {
     data: DbWorkspace | null;
     error: PostgrestError | WorkspaceServiceError | null;
   }> {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return {
-        data: null,
-        error: {
-          message: "User must be authenticated to create a workspace.",
-          code: "UNAUTHENTICATED",
-        },
-      };
-    }
-
-    const { data, error } = await supabase
-      .from("workspaces")
-      .insert({
+    try {
+      const workspaces = getLocalWorkspaces();
+      const newWorkspace: DbWorkspace = {
+        id: `ws-${Math.random().toString(36).substring(2, 9)}`,
         name,
         content,
         default_tool: defaultTool,
-        user_id: user.id,
-      })
-      .select()
-      .single();
-
-    return { data: data as DbWorkspace | null, error };
+        user_id: "guest-user-id",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      workspaces.unshift(newWorkspace);
+      saveLocalWorkspaces(workspaces);
+      return { data: newWorkspace, error: null };
+    } catch (err: any) {
+      return {
+        data: null,
+        error: { message: err.message || "Failed to create workspace." }
+      };
+    }
   },
 
   async updateWorkspace(
@@ -66,21 +93,43 @@ export const workspaceService = {
     data: DbWorkspace | null;
     error: PostgrestError | WorkspaceServiceError | null;
   }> {
-    const { data, error } = await supabase
-      .from("workspaces")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-
-    return { data: data as DbWorkspace | null, error };
+    try {
+      const workspaces = getLocalWorkspaces();
+      const index = workspaces.findIndex((w) => w.id === id);
+      if (index === -1) {
+        return {
+          data: null,
+          error: { message: "Workspace not found." }
+        };
+      }
+      const updated = {
+        ...workspaces[index],
+        ...updates,
+        updated_at: new Date().toISOString(),
+      };
+      workspaces[index] = updated;
+      saveLocalWorkspaces(workspaces);
+      return { data: updated, error: null };
+    } catch (err: any) {
+      return {
+        data: null,
+        error: { message: err.message || "Failed to update workspace." }
+      };
+    }
   },
 
   async deleteWorkspace(
     id: string
   ): Promise<{ error: PostgrestError | WorkspaceServiceError | null }> {
-    const { error } = await supabase.from("workspaces").delete().eq("id", id);
-
-    return { error };
+    try {
+      const workspaces = getLocalWorkspaces();
+      const filtered = workspaces.filter((w) => w.id !== id);
+      saveLocalWorkspaces(filtered);
+      return { error: null };
+    } catch (err: any) {
+      return {
+        error: { message: err.message || "Failed to delete workspace." }
+      };
+    }
   },
 };
